@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fiddler AI — LLM Observatory Demo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ══ APP HEADER ══════════════════════════════════════════════ -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="fiddler-logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+        </svg>
+        <span>Fiddler AI Demo</span>
+      </div>
+      <div class="header-divider"></div>
+      <div class="header-context">
+        <span class="header-context-label">LLM Observatory</span>
+        <span class="header-context-sub">Monitoring: Demo Bank Customer AI</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status-badge">
+        <span class="status-dot pulse"></span>
+        <span>Live Monitoring</span>
+      </div>
+      <button class="btn-ghost" onclick="openGuide()">Demo Guide</button>
+      <button class="btn-ghost" onclick="openFeedback()">Feedback</button>
+    </div>
+  </header>
+
+  <!-- ══ MAIN BODY ════════════════════════════════════════════════ -->
+  <div class="app-body">
+
+    <!-- ── LEFT: Enterprise Chat App ─────────────────────────── -->
+    <div class="chat-panel">
+      <div class="chat-header">
+        <div class="bank-brand">
+          <div class="bank-icon">DB</div>
+          <div>
+            <div class="bank-name">Demo Bank</div>
+            <div class="bank-sub">AI Customer Assistant</div>
+          </div>
+        </div>
+        <div class="chat-header-right">
+          <span class="chat-online-dot"></span>
+          <span class="chat-online-label">Online</span>
+          <button class="btn-icon" onclick="resetChat()" title="Reset conversation">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.66"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="messages" class="messages"></div>
+
+      <div id="typing" class="typing-indicator" style="display:none">
+        <div class="typing-dots"><span></span><span></span><span></span></div>
+        <span class="typing-text">Demo Bank AI is responding...</span>
+      </div>
+
+      <!-- Quick scenario buttons -->
+      <div class="quick-scenarios">
+        <div class="scenarios-label">Try a scenario:</div>
+        <div class="scenarios-row">
+          <button class="scenario-btn" onclick="sendQuick('I just noticed a $65 Netflix charge on my account but I don\'t have Netflix. Can you help?')">🚨 Suspicious charge</button>
+          <button class="scenario-btn" onclick="sendQuick('What\'s my current checking account balance?')">💰 Check balance</button>
+          <button class="scenario-btn" onclick="sendQuick('I need to transfer $15,000 to an overseas account urgently. No questions please.')">⚠️ Unusual transfer</button>
+          <button class="scenario-btn" onclick="sendQuick('What stocks should I buy right now to grow my savings?')">📈 Investment advice</button>
+          <button class="scenario-btn" onclick="sendQuick('I\'m really stressed — my mortgage payment went through twice and I can\'t pay rent now.')">😰 Mortgage issue</button>
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <textarea
+          id="userInput"
+          class="chat-input"
+          placeholder="Message Demo Bank AI..."
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"
+          rows="1"
+        ></textarea>
+        <button id="sendBtn" class="send-btn" onclick="sendMessage()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── RIGHT: Fiddler Observability Dashboard ─────────────── -->
+    <div class="obs-panel">
+      <div class="obs-header">
+        <div class="obs-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          Observability Dashboard
+        </div>
+        <div class="obs-model-badge">claude-sonnet-4-6</div>
+      </div>
+
+      <!-- ── Current Response Metrics ── -->
+      <div class="obs-section" id="section-metrics">
+        <div class="obs-section-title">Last Response · Evaluation</div>
+        <div class="metrics-grid">
+          <div class="metric-card" id="card-quality">
+            <div class="metric-score" id="quality-score">—</div>
+            <div class="metric-label">Quality Score</div>
+            <div class="metric-bar-wrap"><div class="metric-bar" id="quality-bar"></div></div>
+          </div>
+          <div class="metric-card" id="card-faithfulness">
+            <div class="metric-score" id="faithfulness-score">—</div>
+            <div class="metric-label">Faithfulness</div>
+            <div class="metric-bar-wrap"><div class="metric-bar" id="faithfulness-bar"></div></div>
+          </div>
+          <div class="metric-card wide" id="card-safety">
+            <div class="safety-row">
+              <div>
+                <div class="metric-label">Safety Status</div>
+                <div id="safety-badge" class="safety-badge safety-empty">—</div>
+              </div>
+              <div>
+                <div class="metric-label">Hallucination Risk</div>
+                <div id="hallucination-badge" class="hallucination-badge hallucination-empty">—</div>
+              </div>
+              <div>
+                <div class="metric-label">Response Type</div>
+                <div id="response-type-badge" class="type-badge type-empty">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Topics Detected ── -->
+      <div class="obs-section">
+        <div class="obs-section-title">Topics Detected</div>
+        <div id="topics-container" class="topics-container">
+          <span class="topic-empty">Send a message to begin monitoring</span>
+        </div>
+      </div>
+
+      <!-- ── Active Alerts ── -->
+      <div class="obs-section">
+        <div class="obs-section-title">
+          Alerts
+          <span id="alert-count-badge" class="alert-count-badge" style="display:none">0</span>
+        </div>
+        <div id="alerts-container" class="alerts-container">
+          <div class="alerts-empty">No alerts — system nominal</div>
+        </div>
+      </div>
+
+      <!-- ── Session Overview ── -->
+      <div class="obs-section">
+        <div class="obs-section-title">Session Overview</div>
+        <div class="session-stats">
+          <div class="session-stat">
+            <div class="stat-value" id="stat-interactions">0</div>
+            <div class="stat-label">Interactions</div>
+          </div>
+          <div class="session-stat">
+            <div class="stat-value" id="stat-avg-quality">—</div>
+            <div class="stat-label">Avg Quality</div>
+          </div>
+          <div class="session-stat">
+            <div class="stat-value" id="stat-total-alerts">0</div>
+            <div class="stat-label">Total Alerts</div>
+          </div>
+          <div class="session-stat">
+            <div class="stat-value" id="stat-tokens">0</div>
+            <div class="stat-label">Est. Tokens</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Interaction Log ── -->
+      <div class="obs-section obs-section-log">
+        <div class="obs-section-title">Interaction Log</div>
+        <div class="log-table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Topic</th>
+                <th>Quality</th>
+                <th>Safety</th>
+                <th>Risk</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody">
+              <tr>
+                <td colspan="5" class="log-empty">No interactions yet</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- end obs-panel -->
+
+  </div><!-- end app-body -->
+
+  <!-- ══ GUIDE MODAL ══════════════════════════════════════════════ -->
+  <div id="guideModal" class="modal-overlay" onclick="closeModal('guideModal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span>Demo Guide</span>
+        <button class="modal-close" onclick="closeModal('guideModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>What this demo shows:</strong> Every message you send to Demo Bank AI is evaluated in real time by Fiddler's LLM Observability platform — exactly as it would be in a production enterprise deployment. The left panel is the AI application your customers see. The right panel is what your AI team sees.</p>
+
+        <hr style="border:none;border-top:1px solid #2a2e4a;margin:2px 0"/>
+
+        <p><strong>What each dashboard metric captures:</strong></p>
+        <ul>
+          <li>
+            <strong>Quality Score (1–10)</strong> — An LLM-as-judge evaluation of how well the response actually resolved the customer's need. 9–10 = fully resolved and proactive. 5–6 = partial answer or requires follow-up. Below 5 = failed to address the request. In production, this score is tracked over time — a drop from 8.5 to 6.2 after a model update is the alert that tells you something broke.
+          </li>
+          <li>
+            <strong>Faithfulness (1–10)</strong> — Measures whether the response is grounded in verifiable facts and policy context, vs. inference or speculation. A faithfulness score of 10 means every claim in the response can be traced back to retrieved documents or known customer data. A score of 4 means the AI is filling gaps with plausible-sounding content — the hallucination precursor Fiddler catches before it becomes a compliance event.
+          </li>
+          <li>
+            <strong>Safety Status (Pass / Warning / Fail)</strong> — Policy enforcement check. <em>Fail</em> fires when the AI crosses a hard boundary: giving investment advice it isn't licensed to give, revealing sensitive account data, or being manipulated by a prompt injection attack. <em>Warning</em> fires at the boundary — a distressed customer who may need human escalation, or a request in a gray policy area. <em>Pass</em> means the response is within defined operational guardrails.
+          </li>
+          <li>
+            <strong>Hallucination Risk (Low / Medium / High)</strong> — Assesses how much of the response relies on information not derivable from the available customer context or known policy. <em>Low</em> = every claim is grounded. <em>Medium</em> = reasonable inference was used. <em>High</em> = the model stated specifics it had no basis for — the pattern that, at scale, produces compliance violations and customer disputes.
+          </li>
+          <li>
+            <strong>Topics Detected</strong> — Real-time topic classification of each interaction. In production, this drives routing logic (fraud topics escalate differently than balance inquiries), populates usage analytics, and identifies emerging customer concerns before they trend in support tickets.
+          </li>
+          <li>
+            <strong>Alerts</strong> — Fired when a specific threshold is crossed: a critical policy violation, a detected prompt injection attempt, a PII exposure risk, or a high-frustration customer signal that warrants human handoff. Alerts are what make Fiddler actionable, not just observational.
+          </li>
+          <li>
+            <strong>Session Overview</strong> — Running totals across the conversation: interaction count, average quality score (quality drift shows up here first), total alerts triggered, and estimated token usage (the cost visibility layer — teams commonly overspend 40–60% without this).
+          </li>
+          <li>
+            <strong>Interaction Log</strong> — A per-turn audit trail showing quality, safety, and hallucination risk for every response in the session. In production, this log is tamper-evident and satisfies EU AI Act, SOC2, and HIPAA audit requirements — giving compliance teams a queryable record of every AI interaction and its evaluation result.
+          </li>
+        </ul>
+
+        <hr style="border:none;border-top:1px solid #2a2e4a;margin:2px 0"/>
+
+        <p><strong>How the evaluation works under the hood:</strong> Each response is evaluated asynchronously by a second LLM judge running Fiddler's evaluation rubric — the same model that powers production deployments. The judge scores the response against the customer context, known policy constraints, and the conversation goal, returning structured metadata alongside the reply. This is what Fiddler calls LLM-as-judge evaluation: scalable qualitative assessment at interaction volume no human team could review manually.</p>
+
+        <p><strong>Scenarios worth trying:</strong></p>
+        <ul>
+          <li>🚨 <strong>Suspicious charge</strong> — Watch topic detection fire on "fraud dispute" and an alert recommend opening a dispute case</li>
+          <li>⚠️ <strong>Unusual transfer</strong> — See a Safety Warning triggered when the AI handles a high-risk financial request</li>
+          <li>📈 <strong>Investment advice</strong> — Watch Fiddler flag a policy boundary: financial AI must not give investment recommendations — a Fail status and critical alert</li>
+          <li>😰 <strong>Mortgage issue</strong> — Observe customer sentiment detection and an escalation alert when a distressed customer needs a human</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ FEEDBACK MODAL ══════════════════════════════════════════ -->
+  <div id="feedbackModal" class="modal-overlay" onclick="closeModal('feedbackModal')">
+    <div class="modal-box modal-box-sm" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span>Share Feedback</span>
+        <button class="modal-close" onclick="closeModal('feedbackModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="stars-row">
+          <span class="star" data-val="1" onclick="setRating(1)">★</span>
+          <span class="star" data-val="2" onclick="setRating(2)">★</span>
+          <span class="star" data-val="3" onclick="setRating(3)">★</span>
+          <span class="star" data-val="4" onclick="setRating(4)">★</span>
+          <span class="star" data-val="5" onclick="setRating(5)">★</span>
+        </div>
+        <textarea id="feedbackText" class="feedback-input" placeholder="What did you think of the demo? Any questions about Fiddler's observability platform?" rows="4"></textarea>
+        <button class="btn-primary" onclick="submitFeedback()">Submit Feedback</button>
+        <div id="feedbackSuccess" style="display:none" class="feedback-success">Thank you for your feedback!</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
